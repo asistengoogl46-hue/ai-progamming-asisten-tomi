@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Programming Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'neon-blue': '#00f3ff',
+                        'neon-purple': '#bc13fe',
+                        'neon-green': '#0aff0a',
+                        'dark-bg': '#0a0a0f',
+                        'panel-bg': '#151520',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px #00f3ff, 0 0 10px #00f3ff' },
+                            '100%': { boxShadow: '0 0 20px #00f3ff, 0 0 30px #00f3ff' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(10px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(21, 21, 32, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .code-editor {
+            background: #0d0d12;
+            caret-color: #00f3ff;
+        }
+        .line-numbers {
+            color: #4a4a5a;
+            user-select: none;
+        }
+        .syntax-keyword { color: #ff79c6; }
+        .syntax-string { color: #f1fa8c; }
+        .syntax-function { color: #8be9fd; }
+        .syntax-comment { color: #6272a4; }
+        .syntax-number { color: #bd93f9; }
+        
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #00f3ff 0%, #bc13fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="text-gray-300 font-sans overflow-x-hidden">
+    <!-- Header -->
+    <header class="fixed top-0 w-full z-50 glass-panel border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center animate-pulse-slow">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white tracking-tight">Code<span class="gradient-text">AI</span></h1>
+                    <p class="text-xs text-gray-500">GitHub Edition</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="clearAll()" class="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-all">Reset</button>
+                <div class="flex items-center space-x-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20">
+                    <div class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></div>
+                    <span class="text-xs text-neon-green font-mono">ONLINE</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto h-screen flex flex-col">
+        <!-- Input Section -->
+        <div class="mb-6 animate-slide-up">
+            <div class="glass-panel rounded-2xl p-1 shadow-2xl shadow-neon-blue/5">
+                <div class="bg-dark-bg rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                            <svg class="w-4 h-4 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                            </svg>
+                            Minta AI untuk memprogram
+                        </label>
+                        <div class="flex gap-2">
+                            <button onclick="insertExample('web')" class="text-xs px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition">Web</button>
+                            <button onclick="insertExample('python')" class="text-xs px-3 py-1 rounded-full bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 transition">Python</button>
+                            <button onclick="insertExample('game')" class="text-xs px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition">Game</button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <textarea id="userInput" class="w-full bg-transparent text-white placeholder-gray-600 resize-none outline-none font-sans text-lg min-h-[80px]" placeholder="Contoh: Buatkan kalkulator BMI dengan HTML/CSS/JS yang modern dan responsif..."></textarea>
+                        <div class="absolute bottom-2 right-2 flex gap-2">
+                            <button onclick="generateCode()" class="group relative px-6 py-2 bg-gradient-to-r from-neon-blue to-blue-600 rounded-lg font-semibold text-white shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transform hover:scale-105 transition-all duration-200 overflow-hidden">
+                                <span class="relative z-10 flex items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                    Generate Code
+                                </span>
+                                <div class="absolute inset-0 bg-gradient-to-r from-neon-purple to-neon-blue opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1 min-h-0">
+            <!-- Code Editor -->
+            <div class="glass-panel rounded-2xl overflow-hidden flex flex-col animate-slide-up" style="animation-delay: 0.1s">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-panel-bg">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1.5">
+                            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+                        </div>
+                        <span class="text-sm font-mono text-gray-400" id="filename">script.js</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="copyCode()" class="p-2 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition" title="Copy">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                        <button onclick="downloadCode()" class="p-2 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition" title="Download">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 flex overflow-hidden relative">
+                    <div class="w-12 bg-dark-bg border-r border-gray-800 py-4 text-right pr-3 font-mono text-sm line-numbers select-none" id="lineNumbers">1</div>
+                    <pre class="flex-1 p-4 font-mono text-sm overflow-auto code-editor outline-none" id="codeDisplay" contenteditable="true" spellcheck="false"></pre>
+                </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="glass-panel rounded-2xl overflow-hidden flex flex-col animate-slide-up" style="animation-delay: 0.2s">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-panel-bg">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        <span class="text-sm font-semibold text-gray-300">Live Preview</span>
+                    </div>
+                    <button onclick="refreshPreview()" class="text-xs px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Refresh
+                    </button>
+                </div>
+                <div class="flex-1 bg-white relative">
+                    <iframe id="previewFrame" class="w-full h-full border-none"></iframe>
+                    <div id="emptyState" class="absolute inset-0 flex items-center justify-center bg-gray-50">
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-200 flex items-center justify-center">
+                                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <p class="text-gray-500 text-sm">Preview akan muncul di sini</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // AI Logic
+        const codeTemplates = {
+            web: {
+                filename: 'index.html',
+                generate: (prompt) => {
+                    const lowerPrompt = prompt.toLowerCase();
+                    if (lowerPrompt.includes('kalkulator') || lowerPrompt.includes('calculator')) return generateCalculator();
+                    else if (lowerPrompt.includes('todo') || lowerPrompt.includes('list')) return generateTodoApp();
+                    else if (lowerPrompt.includes('weather') || lowerPrompt.includes('cuaca')) return generateWeatherApp();
+                    else if (lowerPrompt.includes('chat') || lowerPrompt.includes('message')) return generateChatUI();
+                    else if (lowerPrompt.includes('portfolio') || lowerPrompt.includes('website')) return generatePortfolio();
+                    else if (lowerPrompt.includes('game') || lowerPrompt.includes('permainan')) return generateGame();
+                    else return generateDefaultWeb(prompt);
+                }
+            },
+            python: {
+                filename: 'script.py',
+                generate: (prompt) => generatePythonScript(prompt)
+            },
+            game: {
+                filename: 'game.html',
+                generate: () => generateGame()
+            }
+        };
+
+        function generateCalculator() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator BMI Modern</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 { color: #333; text-align: center; margin-bottom: 10px; font-size: 2em; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 600; }
+        input {
+            width: 100%; padding: 15px; border: 2px solid #e0e0e0;
+            border-radius: 10px; font-size: 16px; transition: all 0.3s;
+        }
+        input:focus { outline: none; border-color: #667eea; }
+        button {
+            width: 100%; padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none; border-radius: 10px;
+            font-size: 18px; font-weight: bold; cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3); }
+        #result {
+            margin-top: 30px; padding: 20px; border-radius: 15px;
+            text-align: center; display: none;
+        }
+        .bmi-value { font-size: 3em; font-weight: bold; color: #333; }
+        .bmi-category { font-size: 1.2em; margin-top: 10px; font-weight: 600; }
+        .underweight { background: #e3f2fd; color: #1976d2; }
+        .normal { background: #e8f5e9; color: #388e3c; }
+        .overweight { background: #fff3e0; color: #f57c00; }
+        .obese { background: #ffebee; color: #d32f2f; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Kalkulator BMI</h1>
+        <p class="subtitle">Cek Index Massa Tubuh Anda</p>
+        <div class="input-group">
+            <label for="height">Tinggi Badan (cm)</label>
+            <input type="number" id="height" placeholder="Contoh: 170" min="1">
+        </div>
+        <div class="input-group">
+            <label for="weight">Berat Badan (kg)</label>
+            <input type="number" id="weight" placeholder="Contoh: 65" min="1">
+        </div>
+        <button onclick="calculateBMI()">Hitung BMI</button>
+        <div id="result"></div>
+    </div>
+    <script>
+        function calculateBMI() {
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            if (!height || !weight) { alert('Mohon isi tinggi dan berat badan!'); return; }
+            const bmi = weight / Math.pow(height / 100, 2);
+            const bmiFixed = bmi.toFixed(1);
+            let category = ''; let className = '';
+            if (bmi < 18.5) { category = 'Kekurangan Berat Badan'; className = 'underweight'; }
+            else if (bmi < 25) { category = 'Berat Badan Normal'; className = 'normal'; }
+            else if (bmi < 30) { category = 'Kelebihan Berat Badan'; className = 'overweight'; }
+            else { category = 'Obesitas'; className = 'obese'; }
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = className;
+            resultDiv.innerHTML = '<div class="bmi-value">' + bmiFixed + '</div><div class="bmi-category">' + category + '</div><p style="margin-top: 10px; opacity: 0.8;">' + getAdvice(bmi) + '</p>';
+            resultDiv.style.display = 'block';
+        }
+        function getAdvice(bmi) {
+            if (bmi < 18.5) return 'Disarankan untuk meningkatkan asupan nutrisi';
+            if (bmi < 25) return 'Pertahankan gaya hidup sehat Anda!';
+            if (bmi < 30) return 'Disarankan untuk mulai berolahraga teratur';
+            return 'Konsultasikan dengan dokter untuk penurunan berat badan';
+        }
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function generateTodoApp() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App To-Do Modern</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(120deg, #84fab0 0%, #8fd3f4 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 600px; margin: 0 auto; background: white;
+            border-radius: 20px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2c3e50; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .input-section { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] {
+            flex: 1; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 10px; font-size: 16px;
+        }
+        .btn-add {
+            padding: 12px 24px; background: #84fab0; border: none;
+            border-radius: 10px; color: white; font-weight: bold; cursor: pointer;
+        }
+        ul { list-style: none; }
+        li {
+            display: flex; align-items: center; padding: 15px;
+            background: #f8f9fa; margin-bottom: 10px; border-radius: 10px;
+        }
+        li.completed span { text-decoration: line-through; color: #999; }
+        .checkbox { width: 20px; height: 20px; margin-right: 15px; cursor: pointer; }
+        .delete-btn {
+            margin-left: auto; background: #ff6b6b; color: white;
+            border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Daftar Tugas</h1>
+        <div class="input-section">
+            <input type="text" id="taskInput" placeholder="Tambahkan tugas baru...">
+            <button class="btn-add" onclick="addTask()">Tambah</button>
+        </div>
+        <ul id="taskList"></ul>
+    </div>
+    <script>
+        let tasks = [];
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+            if (text) {
+                tasks.push({ id: Date.now(), text: text, completed: false });
+                input.value = ''; renderTasks();
+            }
+        }
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) { task.completed = !task.completed; renderTasks(); }
+        }
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id); renderTasks();
+        }
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            list.innerHTML = tasks.map(task => '<li class="' + (task.completed ? 'completed' : '') + '"><input type="checkbox" class="checkbox" ' + (task.completed ? 'checked' : '') + ' onchange="toggleTask(' + task.id + ')"><span>' + task.text + '</span><button class="delete-btn" onclick="deleteTask(' + task.id + ')">Hapus</button></li>').join('');
+        }
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function generateGame() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Snake Modern</title>
+    <style>
+        body {
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Courier New', monospace;
+        }
+        .game-container {
+            text-align: center; background: rgba(0,0,0,0.3);
+            padding: 20px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        canvas {
+            border: 3px solid #fff; border-radius: 10px; background: #111;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+        }
+        .score { color: #fff; font-size: 24px; margin-bottom: 10px; }
+        .btn {
+            background: #4CAF50; color: white; border: none;
+            padding: 10px 20px; font-size: 16px; border-radius: 5px;
+            cursor: pointer; margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="score">Score: <span id="score">0</span></div>
+        <canvas id="game" width="400" height="400"></canvas>
+        <div><button class="btn" onclick="resetGame()">Mulai Ulang</button></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const gridSize = 20; const tileCount = canvas.width / gridSize;
+        let snake = [{x: 10, y: 10}]; let food = {x: 15, y: 15};
+        let dx = 0; let dy = 0; let score = 0; let gameLoop;
+        document.addEventListener('keydown', changeDirection);
+        function changeDirection(e) {
+            const LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40;
+            switch(e.keyCode) {
+                case LEFT: if (dx !== 1) { dx = -1; dy = 0; } break;
+                case UP: if (dy !== 1) { dx = 0; dy = -1; } break;
+                case RIGHT: if (dx !== -1) { dx = 1; dy = 0; } break;
+                case DOWN: if (dy !== -1) { dx = 0; dy = 1; } break;
+            }
+        }
+        function drawGame() {
+            ctx.fillStyle = '#111'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount || snake.some(s => s.x === head.x && s.y === head.y)) {
+                gameOver(); return;
+            }
+            snake.unshift(head);
+            if (head.x === food.x && head.y === food.y) {
+                score += 10; document.getElementById('score').textContent = score;
+                placeFood();
+            } else { snake.pop(); }
+            snake.forEach((s, i) => {
+                ctx.fillStyle = i === 0 ? '#0f0' : '#0a0';
+                ctx.fillRect(s.x * gridSize, s.y * gridSize, gridSize - 2, gridSize - 2);
+            });
+            ctx.fillStyle = '#f00';
+            ctx.beginPath();
+            ctx.arc(food.x * gridSize + gridSize/2, food.y * gridSize + gridSize/2, gridSize/2 - 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        function placeFood() {
+            food = {x: Math.floor(Math.random() * tileCount), y: Math.floor(Math.random() * tileCount)};
+            if (snake.some(s => s.x === food.x && s.y === food.y)) placeFood();
+        }
+        function gameOver() {
+            clearInterval(gameLoop);
+            ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff'; ctx.font = '30px Courier New';
+            ctx.textAlign = 'center'; ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2);
+        }
+        function resetGame() {
+            snake = [{x: 10, y: 10}]; dx = 0; dy = 0; score = 0;
+            document.getElementById('score').textContent = score;
+            placeFood(); if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(drawGame, 100);
+        }
+        resetGame();
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function generateWeatherApp() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            min-height: 100vh; display: flex; justify-content: center;
+            align-items: center; padding: 20px;
+        }
+        .weather-card {
+            background: rgba(255,255,255,0.95); padding: 40px;
+            border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            text-align: center; min-width: 350px;
+        }
+        .city-input {
+            width: 100%; padding: 15px; border: 2px solid #dfe6e9;
+            border-radius: 50px; font-size: 16px; margin-bottom: 20px; text-align: center;
+        }
+        .weather-icon { font-size: 80px; margin: 20px 0; }
+        .temp { font-size: 48px; font-weight: bold; color: #2d3436; }
+        .desc { font-size: 20px; color: #636e72; margin-top: 10px; }
+        .details {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 15px; margin-top: 30px;
+        }
+        .detail-box { background: #f1f2f6; padding: 15px; border-radius: 15px; }
+        .detail-label { font-size: 12px; color: #b2bec3; text-transform: uppercase; }
+        .detail-value { font-size: 18px; font-weight: bold; color: #2d3436; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="weather-card">
+        <input type="text" class="city-input" placeholder="Masukkan nama kota..." value="Jakarta">
+        <div class="weather-icon">⛅</div>
+        <div class="temp">29°C</div>
+        <div class="desc">Berawan</div>
+        <div class="details">
+            <div class="detail-box"><div class="detail-label">Kelembaban</div><div class="detail-value">75%</div></div>
+            <div class="detail-box"><div class="detail-label">Angin</div><div class="detail-value">12 km/j</div></div>
+            <div class="detail-box"><div class="detail-label">UV Index</div><div class="detail-value">Sedang</div></div>
+            <div class="detail-box"><div class="detail-label">Visibilitas</div><div class="detail-value">10 km</div></div>
+        </div>
+    </div>
+</body>
+</html>`;
+        }
+
+        function generateChatUI() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Interface</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5; height: 100vh; display: flex;
+            justify-content: center; align-items: center;
+        }
+        .chat-container {
+            width: 100%; max-width: 500px; height: 80vh; background: white;
+            border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .chat-header {
+            background: #6c5ce7; color: white; padding: 20px;
+            display: flex; align-items: center; gap: 15px;
+        }
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: rgba(255,255,255,0.3); display: flex;
+            align-items: center; justify-content: center; font-size: 20px;
+        }
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 20px;
+            display: flex; flex-direction: column; gap: 15px;
+        }
+        .message {
+            max-width: 70%; padding: 12px 16px; border-radius: 20px; line-height: 1.4;
+        }
+        .message.received { background: #f1f2f6; align-self: flex-start; border-bottom-left-radius: 5px; }
+        .message.sent { background: #6c5ce7; color: white; align-self: flex-end; border-bottom-right-radius: 5px; }
+        .chat-input {
+            padding: 20px; border-top: 1px solid #eee; display: flex; gap: 10px;
+        }
+        .chat-input input { flex: 1; padding: 12px 20px; border: 1px solid #ddd; border-radius: 25px; outline: none; }
+        .send-btn {
+            width: 45px; height: 45px; border-radius: 50%; background: #6c5ce7;
+            color: white; border: none; cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="avatar">🤖</div>
+            <div><div style="font-weight: bold;">AI Assistant</div><div style="font-size: 12px; opacity: 0.8;">Online</div></div>
+        </div>
+        <div class="chat-messages">
+            <div class="message received">Halo! Ada yang bisa saya bantu?</div>
+            <div class="message sent">Buatkan saya aplikasi web yang keren!</div>
+            <div class="message received">Tentu! Saya bisa bantu buat berbagai macam aplikasi.</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" placeholder="Ketik pesan...">
+            <button class="send-btn">➤</button>
+        </div>
+    </div>
+</body>
+</html>`;
+        }
+
+        function generatePortfolio() {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Modern</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; line-height: 1.6; color: #333; }
+        .hero {
+            min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; align-items: center; justify-content: center;
+            text-align: center; color: white; padding: 20px;
+        }
+        .hero-content h1 { font-size: 3.5em; margin-bottom: 20px; }
+        .hero-content p { font-size: 1.3em; margin-bottom: 30px; opacity: 0.9; }
+        .btn {
+            display: inline-block; padding: 15px 40px; background: white;
+            color: #667eea; text-decoration: none; border-radius: 50px;
+            font-weight: bold; transition: transform 0.3s;
+        }
+        .btn:hover { transform: translateY(-3px); }
+        .section { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
+        .section-title { text-align: center; font-size: 2.5em; margin-bottom: 50px; color: #333; }
+        .skills-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;
+        }
+        .skill-card {
+            background: white; padding: 30px; border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1); text-align: center;
+            transition: transform 0.3s;
+        }
+        .skill-card:hover { transform: translateY(-10px); }
+        .skill-icon { font-size: 3em; margin-bottom: 15px; }
+        footer { background: #2d3436; color: white; text-align: center; padding: 40px; }
+    </style>
+</head>
+<body>
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Hello, I'm Developer</h1>
+            <p>Full Stack Developer & UI/UX Designer</p>
+            <a href="#portfolio" class="btn">Lihat Karya Saya</a>
+        </div>
+    </section>
+    <section class="section">
+        <h2 class="section-title">Keahlian</h2>
+        <div class="skills-grid">
+            <div class="skill-card">
+                <div class="skill-icon">💻</div>
+                <h3>Web Development</h3>
+                <p>HTML, CSS, JavaScript, React, Node.js</p>
+            </div>
+            <div class="skill-card">
+                <div class="skill-icon">🎨</div>
+                <h3>UI/UX Design</h3>
+                <p>Figma, Adobe XD, Prototyping</p>
+            </div>
+            <div class="skill-card">
+                <div class="skill-icon">📱</div>
+                <h3>Mobile App</h3>
+                <p>React Native, Flutter, iOS & Android</p>
+            </div>
+        </div>
+    </section>
+    <footer>
+        <p>&copy; 2024 Portfolio. Built with ❤️</p>
+    </footer>
+</body>
+</html>`;
+        }
+
+        function generatePythonScript(prompt) {
+            return `# Generated Python Script
+# Request: ${prompt}
+
+import random
+import datetime
+from typing import List, Dict
+
+class SmartAssistant:
+    def __init__(self):
+        self.name = "AI Assistant"
+        self.version = "1.0"
+        self.data = []
+    
+    def process_input(self, text: str) -> Dict:
+        """Process user input and return structured data"""
+        return {
+            "timestamp": datetime.datetime.now(),
+            "input": text,
+            "length": len(text),
+            "words": len(text.split())
+        }
+    
+    def generate_response(self, query: str) -> str:
+        """Generate AI response based on query"""
+        responses = [
+            "Saya mengerti permintaan Anda.",
+            "Sedang memproses data...",
+            "Berikut adalah solusi yang saya temukan.",
+            "Analisis selesai dengan sukses."
+        ]
+        return random.choice(responses)
+    
+    def analyze_data(self, data: List) -> Dict:
+        """Analyze data and return statistics"""
+        if not data:
+            return {"error": "No data provided"}
+        
+        return {
+            "count": len(data),
+            "sum": sum(data),
+            "avg": sum(data) / len(data),
+            "max": max(data),
+            "min": min(data)
+        }
+
+def main():
+    assistant = SmartAssistant()
+    
+    print("🤖 AI Programming Assistant")
+    print("=" * 40)
+    
+    # Example usage
+    user_query = "${prompt.substring(0, 50)}"
+    result = assistant.process_input(user_query)
+    
+    print(f"Query: {user_query}")
+    print(f"Analysis: {result}")
+    print(f"Response: {assistant.generate_response(user_query)}")
+    
+    # Demo data analysis
+    sample_data = [random.randint(1, 100) for _ in range(10)]
+    stats = assistant.analyze_data(sample_data)
+    print(f"\\nData Analysis: {stats}")
+
+if __name__ == "__main__":
+    main()`;
+        }
+
+        function generateDefaultWeb(prompt) {
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generated App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; display: flex; justify-content: center;
+            align-items: center; padding: 20px;
+        }
+        .card {
+            background: white; padding: 40px; border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 600px;
+            width: 100%; text-align: center;
+        }
+        h1 { color: #333; margin-bottom: 20px; }
+        p { color: #666; line-height: 1.6; margin-bottom: 20px; }
+        .feature {
+            background: #f0f0f0; padding: 15px; border-radius: 10px;
+            margin: 10px 0; text-align: left;
+        }
+        .btn {
+            display: inline-block; padding: 12px 30px; background: #667eea;
+            color: white; text-decoration: none; border-radius: 25px;
+            margin-top: 20px; transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🚀 ${prompt.substring(0, 30)}...</h1>
+        <p>Ini adalah aplikasi web yang dihasilkan berdasarkan permintaan Anda.</p>
+        <div class="feature">
+            <strong>✨ Fitur:</strong> Responsive design dengan animasi modern
+        </div>
+        <div class="feature">
+            <strong>🎨 Desain:</strong> UI/UX yang bersih dan intuitif
+        </div>
+        <div class="feature">
+            <strong>⚡ Performa:</strong> Optimasi kecepatan loading
+        </div>
+        <a href="#" class="btn" onclick="alert('Fitur ini akan segera hadir!')">Mulai Sekarang</a>
+    </div>
+</body>
+</html>`;
+        }
+
+        // UI Functions
+        let currentCode = '';
+        let currentType = 'web';
+
+        function insertExample(type) {
+            const examples = {
+                web: 'Buatkan kalkulator BMI dengan desain modern dan animasi',
+                python: 'Buatkan script Python untuk analisis data dengan pandas',
+                game: 'Buatkan game snake yang bisa dimainkan'
+            };
+            document.getElementById('userInput').value = examples[type];
+            currentType = type;
+        }
+
+        function generateCode() {
+            const input = document.getElementById('userInput').value.trim();
+            if (!input) { alert('Silakan masukkan permintaan terlebih dahulu!'); return; }
+
+            const btn = document.querySelector('button[onclick="generateCode()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="animate-spin">⚡</span> Generating...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                let code = '';
+                const lowerInput = input.toLowerCase();
+                
+                if (lowerInput.includes('python') || lowerInput.includes('script') || currentType === 'python') {
+                    code = generatePythonScript(input);
+                    document.getElementById('filename').textContent = 'script.py';
+                } else if (lowerInput.includes('game') || lowerInput.includes('permainan') || currentType === 'game') {
+                    code = generateGame();
+                    document.getElementById('filename').textContent = 'game.html';
+                } else {
+                    code = codeTemplates.web.generate(input);
+                    document.getElementById('filename').textContent = 'index.html';
+                }
+
+                currentCode = code;
+                displayCode(code);
+                updatePreview(code);
+                updateLineNumbers(code);
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                document.getElementById('emptyState').style.display = 'none';
+            }, 800);
+        }
+
+        function displayCode(code) {
+            const display = document.getElementById('codeDisplay');
+            let highlighted = code
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/(".*?")/g, '<span class="syntax-string">$1</span>')
+                .replace(/('.*?')/g, '<span class="syntax-string">$1</span>')
+                .replace(/\b(function|return|var|let|const|if|else|for|while|class|import|from|def|print)\b/g, '<span class="syntax-keyword">$1</span>')
+                .replace(/\b(console|document|window|Math|Date|JSON)\b/g, '<span class="syntax-function">$1</span>')
+                .replace(/(\/\/.*$|#.*$)/gm, '<span class="syntax-comment">$1</span>')
+                .replace(/\b(\d+)\b/g, '<span class="syntax-number">$1</span>');
+            
+            display.innerHTML = highlighted;
+        }
+
+        function updateLineNumbers(code) {
+            const lines = code.split('\n').length;
+            const numbers = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+            document.getElementById('lineNumbers').innerHTML = numbers;
+        }
+
+        function updatePreview(code) {
+            const frame = document.getElementById('previewFrame');
+            const blob = new Blob([code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            frame.src = url;
+        }
+
+        function refreshPreview() {
+            if (currentCode) updatePreview(currentCode);
+        }
+
+        function copyCode() {
+            if (!currentCode) return;
+            navigator.clipboard.writeText(currentCode).then(() => alert('Kode berhasil disalin!'));
+        }
+
+        function downloadCode() {
+            if (!currentCode) return;
+            const blob = new Blob([currentCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = document.getElementById('filename').textContent;
+            a.click();
+        }
+
+        function clearAll() {
+            document.getElementById('userInput').value = '';
+            document.getElementById('codeDisplay').innerHTML = '';
+            document.getElementById('previewFrame').src = '';
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('lineNumbers').innerHTML = '1';
+            currentCode = '';
+        }
+
+        document.getElementById('codeDisplay').addEventListener('input', function(e) {
+            currentCode = e.target.innerText;
+            updatePreview(currentCode);
+            updateLineNumbers(currentCode);
+        });
+
+        document.getElementById('userInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.max(80, this.scrollHeight) + 'px';
+        });
+    </script>
+</body>
+</html>
